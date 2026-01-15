@@ -3,135 +3,201 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tabo Pro + Sheets Auth</title>
+    <title>Tabo Weekly Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
-        :root { --bg: #000; --card: #1c1c1e; --accent: #0a84ff; --text: #fff; }
-        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
-        .card { background: var(--card); border-radius: 15px; padding: 15px; margin-bottom: 15px; border: 1px solid #333; }
+        :root { --bg: #000; --card: #1c1c1e; --accent: #0a84ff; --text: #fff; --success: #32d74b; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 10px; }
+        .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 10px; border: 1px solid #333; box-sizing: border-box; }
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 12px; background: #2c2c2e; border: 1px solid #444; border-radius: 10px; 
+            color: #fff; font-size: 16px; outline: none; box-sizing: border-box; display: block;
+        }
+        select.main-select { 
+            width: 100%; padding: 12px; background: #2c2c2e; border: 1px solid #444; border-radius: 10px; 
+            color: #fff; font-size: 15px; outline: none; box-sizing: border-box; appearance: auto;
+        }
         .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 0.5px solid #333; }
-        input { width:100%; padding:15px; margin-bottom:10px; background:#2c2c2e; border:none; border-radius:10px; color:#fff; box-sizing: border-box; font-size: 16px; outline: none; }
-        select { background: #2c2c2e; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 14px; }
-        button { width: 100%; padding: 18px; background: var(--accent); border: none; border-radius: 14px; color: #fff; font-weight: bold; font-size: 18px; cursor: pointer; }
+        .student-info { display: flex; flex-direction: column; }
+        .student-surname { font-weight: bold; font-size: 15px; }
+        .student-name { font-size: 12px; color: #888; }
+        select.status-select { background: #2c2c2e; color: #fff; border: none; padding: 8px; border-radius: 8px; font-size: 14px; width: 75px; text-align: center; appearance: auto; }
+        button { width: 100%; padding: 18px; background: var(--accent); border: none; border-radius: 14px; color: #fff; font-weight: bold; font-size: 17px; cursor: pointer; margin-top: 10px; }
+        button.secondary { background: #333; border: 1px solid #444; margin-top: 5px; font-size: 14px; padding: 12px; }
+        button.download-btn { background: var(--success); margin-top: 15px; }
         .hidden { display: none !important; }
         #loader { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
-        .spinner { border: 4px solid #333; border-top: 4px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin-bottom: 10px; }
+        .spinner { border: 3px solid #333; border-top: 3px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin-bottom: 10px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .status-label { font-size: 12px; color: #888; margin-bottom: 4px; display: block; }
+        .label { color: var(--accent); font-size: 11px; font-weight: bold; margin-bottom: 6px; display: block; text-transform: uppercase; }
     </style>
 </head>
 <body>
 
 <div id="loader" class="hidden">
     <div class="spinner"></div>
-    <div id="st-text">Синхронизация...</div>
+    <div id="st-text">Загрузка...</div>
 </div>
 
 <div id="login-screen">
-    <h2 style="text-align:center; color: var(--accent); margin: 40px 0;">Tabo Pro</h2>
+    <h2 style="text-align:center; color: var(--accent); margin: 50px 0 30px 0;">Tabo Pro</h2>
     <div class="card">
-        <input type="text" id="l" placeholder="Логин (№ группы)">
+        <label class="label">Авторизация</label>
+        <input type="text" id="l" placeholder="Логин (Группа)">
         <input type="password" id="p" placeholder="Пароль">
         <button onclick="auth()">Войти</button>
     </div>
 </div>
 
 <div id="main-screen" class="hidden">
-    <h3 id="g-name" style="text-align: center; color: var(--accent);"></h3>
+    <h3 id="g-name" style="text-align: center; color: var(--accent); margin-bottom: 15px;"></h3>
+    <div class="card">
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1.5;">
+                <label class="label">День недели</label>
+                <select id="day-select" class="main-select" onchange="render()">
+                    <option value="пн">Понедельник</option>
+                    <option value="вт">Вторник</option>
+                    <option value="ср">Среда</option>
+                    <option value="чт">Четверг</option>
+                    <option value="пт">Пятница</option>
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <label class="label">Пара</label>
+                <select id="pair-select" class="main-select" onchange="render()">
+                    <option value="1">1 пара</option>
+                    <option value="2">2 пара</option>
+                    <option value="3">3 пара</option>
+                    <option value="4">4 пара</option>
+                    <option value="5">5 пара</option>
+                </select>
+            </div>
+        </div>
+    </div>
     <div id="list" class="card"></div>
-    <button onclick="saveAll()">ОБНОВИТЬ В ТАБЛИЦЕ</button>
+    <button onclick="saveCurrentPair()">ОБНОВИТЬ В ТАБЛИЦЕ</button>
+    <button class="download-btn" onclick="downloadExcel()">СКАЧАТЬ ОТЧЕТ (EXCEL)</button>
 </div>
 
 <script>
     const API_URL = "https://sheetdb.io/api/v1/nrto64tmvipx8";
-
     let curUser = null;
     let students = [];
 
-    // --- АВТОРИЗАЦИЯ ЧЕРЕЗ ТАБЛИЦУ ---
     async function auth() {
         const loginInput = document.getElementById('l').value.trim();
         const passInput = document.getElementById('p').value.trim();
-        
-        toggleLoader(true, "Проверка пароля...");
-        
+        if(!loginInput || !passInput) return alert("Заполните поля!");
+        toggleLoader(true, "Вход...");
         try {
-            // Запрашиваем данные с листа 'users'
             const res = await fetch(`${API_URL}?sheet=users`);
             const users = await res.json();
-            
             const found = users.find(u => u.login == loginInput && u.password == passInput);
-            
             if (found) {
-                curUser = {
-                    group: found.group,
-                    start: parseInt(found.start_id),
-                    end: parseInt(found.end_id)
-                };
+                curUser = { group: found.group, start: parseInt(found.start_id), end: parseInt(found.end_id) };
                 await loadStudents();
             } else {
-                alert("Неверный логин или пароль!");
+                alert("Ошибка входа!");
                 toggleLoader(false);
             }
-        } catch (e) {
-            alert("Ошибка связи с базой пользователей!");
-            toggleLoader(false);
-        }
+        } catch (e) { alert("Ошибка сети!"); toggleLoader(false); }
     }
 
     async function loadStudents() {
-        toggleLoader(true, "Загрузка списка...");
+        toggleLoader(true, "Загрузка студентов...");
         try {
-            // Запрашиваем данные с листа 'students' (или по умолчанию)
             const res = await fetch(`${API_URL}?sheet=students`);
             const allData = await res.json();
-            
             students = allData.filter(s => {
-                const id = parseInt(s.id);
-                return id >= curUser.start && id <= curUser.end;
+                const sid = parseInt(s.id);
+                return sid >= curUser.start && sid <= curUser.end;
             });
-            
             render();
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('main-screen').classList.remove('hidden');
             document.getElementById('g-name').innerText = "Группа " + curUser.group;
-        } catch (e) {
-            alert("Ошибка загрузки студентов!");
-        }
+        } catch (e) { alert("Ошибка загрузки данных!"); }
         toggleLoader(false);
     }
 
     function render() {
+        const day = document.getElementById('day-select').value;
+        const pairNum = document.getElementById('pair-select').value;
+        const colKey = day + pairNum; 
         let html = "";
         students.forEach((s, i) => {
+            const tableVal = s[colKey] ? s[colKey].trim() : "";
+            const displayVal = tableVal === "" ? "Б" : tableVal;
             html += `
             <div class="row">
-                <span>${s.name || 'ID ' + s.id}</span>
-                <select onchange="students[${i}].status = this.value">
-                    <option value="Б" ${s.status === 'Б' ? 'selected' : ''}>Б</option>
-                    <option value="НП" ${s.status === 'НП' ? 'selected' : ''}>НП</option>
-                    <option value="УП" ${s.status === 'УП' ? 'selected' : ''}>УП</option>
-                    <option value="" ${!s.status ? 'selected' : ''}>-</option>
+                <div class="student-info">
+                    <span class="student-surname">${s.surname || '—'}</span>
+                    <span class="student-name">${s.name || '—'}</span>
+                </div>
+                <select class="status-select" onchange="updateLocalStatus(${i}, '${colKey}', this.value)">
+                    <option value="Б" ${displayVal === 'Б' ? 'selected' : ''}>Б</option>
+                    <option value="НВ" ${displayVal === 'НВ' ? 'selected' : ''}>НВ</option>
+                    <option value="УВ" ${displayVal === 'УВ' ? 'selected' : ''}>УВ</option>
                 </select>
             </div>`;
         });
-        document.getElementById('list').innerHTML = html || "Данные не найдены";
+        document.getElementById('list').innerHTML = html || "Список пуст";
     }
 
-    async function saveAll() {
-        toggleLoader(true, "Сохранение...");
+    function updateLocalStatus(index, key, val) {
+        students[index][key] = val;
+    }
+
+    async function saveCurrentPair() {
+        const day = document.getElementById('day-select').value;
+        const pairNum = document.getElementById('pair-select').value;
+        const colKey = day + pairNum;
+
+        toggleLoader(true, `Сохранение: ${colKey}...`);
         try {
             for (let s of students) {
+                let updateData = {};
+                const finalVal = s[colKey] ? s[colKey] : "Б";
+                updateData[colKey] = finalVal;
+
                 await fetch(`${API_URL}/id/${s.id}?sheet=students`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: s.status })
+                    body: JSON.stringify(updateData)
                 });
             }
-            alert("Готово! Таблица обновлена.");
-        } catch (e) {
-            alert("Ошибка сохранения!");
-        }
+            alert(`Данные за ${colKey} успешно обновлены!`);
+        } catch (e) { alert("Ошибка при сохранении!"); }
         toggleLoader(false);
+    }
+
+    function downloadExcel() {
+        if (students.length === 0) return alert("Нет данных для скачивания");
+
+        // Формируем данные для таблицы Excel
+        const dataForExcel = students.map(s => {
+            let row = {
+                "Фамилия": s.surname,
+                "Имя": s.name
+            };
+            // Добавляем все колонки посещаемости (пн1-пт5)
+            const days = ['пн', 'вт', 'ср', 'чт', 'пт'];
+            days.forEach(d => {
+                for(let p=1; p<=5; p++) {
+                    let k = d + p;
+                    row[k.toUpperCase()] = s[k] || "Б";
+                }
+            });
+            return row;
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(dataForExcel);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Посещаемость");
+
+        // Скачиваем файл с названием группы
+        XLSX.writeFile(workbook, `Отчет_Группа_${curUser.group}.xlsx`);
     }
 
     function toggleLoader(show, text) {
